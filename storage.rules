@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// ── 포털 첨부 임시 보관소 (R063) ──────────────────
+// 발송 시설이 올리고, 받는 시설이 접수하며 내려받아 자기 드라이브에 저장한 뒤 지운다.
+// 링크 공유가 필요 없어 외부 공유가 막힌 조직·다른 워크스페이스 시설과도 첨부가 오간다.
+//
+// ⚠️ Storage 규칙은 Firestore 를 읽지 못해 "어느 시설 직원인가"를 판정할 수 없다
+//    (시설 정보가 토큰이 아니라 users 문서에 있다). 그래서 격리는 네 겹으로 지탱한다:
+//    ① 로그인 필수 — 익명 접근 불가
+//    ② list 를 열지 않는다 — 경로(문서 ID)를 정확히 알아야만 접근 가능
+//    ③ 경로의 {docId} = Firestore 가 만든 추측 불가능한 20자 ID.
+//       그 ID 는 발신·수신 시설만 자기 문서에서 본다 (Firestore 규칙이 격리)
+//    ④ 30MB 한도 + 파일은 접수 즉시 삭제(+수명주기 자동삭제 안전망)
+//    시설 판정까지 규칙에 넣으려면 커스텀 클레임이 필요하다 — R064(함수) 이후 보강 후보.
+//
+// 📌 콘솔에서 할 일 (배포 전 1회): Storage 시작하기(버킷 생성) + 수명주기 규칙
+//    "portal/ 경로(또는 전체) 7일 경과 객체 자동 삭제" — 미아 파일이 쌓일 수 없게.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /portal/{docId}/{fileName} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null &&
+        request.resource.size < 30 * 1024 * 1024;
+      allow delete: if request.auth != null;
+      // list 는 어떤 분기에도 없다 — 경로를 모르면 존재도 모른다
+    }
+    // ── 업로드 손수레 (R067) — 브라우저→Storage→함수→드라이브. callable 10MB 한계 우회 ──
+    // 클라이언트는 자기 uid 경로에 올리기만 한다. 읽기·지우기는 함수(Admin SDK, 규칙 무관)가 한다.
+    // 30MB 한도 = 스캔 PDF 실측 상한. 잔여물은 수명주기 규칙이 청소.
+    match /upload/{uid}/{fileName} {
+      allow create: if request.auth != null && request.auth.uid == uid &&
+        request.resource.size < 30 * 1024 * 1024;
+    }
+
+    // 그 외 전 경로 차단 (명시적 기본 거부)
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

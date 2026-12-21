@@ -1,0 +1,19 @@
+{
+  "name": "facility-docs-functions",
+  "description": "공문서 통합포털 Cloud Functions",
+  "engines": {
+    "node": "22"
+  },
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^7.3.2",
+    "googleapis": "^144.0.0"
+  },
+  "private": true,
+  "license": "MIT"
+}

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>[개발 전용] 공문 쪽나눔 견본</title>
+  </head>
+  <body>
+    <!-- 개발 전용 견본 화면 — `npm run dev` 로 띄운 뒤 /dev-fixtures/print.html 로 연다.
+         운영 빌드에는 들어가지 않는다: vite build 의 입력은 루트 index.html 하나뿐이고, 앱 라우터(src/router)와도 무관하다.
+         Firebase(Firestore·Auth)를 전혀 불러오지 않는다 — 고정 견본 데이터만 그린다. -->
+    <div id="app"></div>
+    <script type="module" src="./print-fixtures.js"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+# 비밀값·프로젝트 설정 — 절대 올리지 않는다
+.env
+.env.*
+!.env.example
+!.env.emulator
+.firebaserc
+.firebase/
+*-key.json
+*serviceAccount*.json
+
+node_modules
+dist
+*.log
+*.local
+emulator-data/
+
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store

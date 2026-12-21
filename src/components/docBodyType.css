@@ -1,0 +1,23 @@
+/* 공문 본문(편집기 HTML) 서식 — 공문 시트(OfficialDocSheet: 인쇄·드라이브 PDF·상신 미리보기)와
+   편집기 쪽 보기(EditorPaper)가 **이 파일 하나**를 scoped 로 불러 쓴다 (<style scoped src="./docBodyType.css">).
+   쪽나눔은 이 서식으로 그린 본문을 재서 나눈다 — 한쪽만 바뀌면 편집기 안내선이 인쇄와 어긋난다.
+   v-html·ProseMirror 가 그린 요소라 스코프 속성이 없어 :deep() 로 겨냥한다(조상의 스코프 속성으로 묶인다).
+   화면·인쇄·PDF 모두 같은 크기 — 인쇄 전용 축소(본문 11px·표 10px)는 없앴다 (측정과 인쇄가 같아야 쪽나눔이 맞는다). */
+:deep(.doc-body-html table) { border-collapse: collapse; width: 100%; margin: 8px 0; table-layout: fixed; }
+/* 한글에서 붙인 표는 셀마다 인라인 테두리·배경·세로 정렬을 가진다 — 인라인이 아래 기본값을 이긴다 */
+:deep(.doc-body-html th), :deep(.doc-body-html td) { border: 1px solid #64748b; padding: 5px 8px; vertical-align: top; word-break: break-word; }
+:deep(.doc-body-html th) { background: #f1f5f9; font-weight: 700; }
+:deep(.doc-body-html ul) { list-style: disc; padding-left: 1.4em; }
+:deep(.doc-body-html ol) { list-style: decimal; padding-left: 1.4em; }
+:deep(.doc-body-html h1), :deep(.doc-body-html h2), :deep(.doc-body-html h3) { font-weight: 700; margin: 10px 0 4px; }
+:deep(.doc-body-html p) { margin: 4px 0; }
+:deep(.doc-body-html blockquote) { border-left: 3px solid #cbd5e1; padding-left: 10px; color: #475569; margin: 6px 0; }
+/* 공백·빈 줄 보존 — 편집기에서 맞춘 들여쓰기·정렬이 인쇄물·드라이브 PDF 에서 무너지지 않게. */
+:deep(.doc-body-html p), :deep(.doc-body-html li), :deep(.doc-body-html td), :deep(.doc-body-html th),
+:deep(.doc-body-html h1), :deep(.doc-body-html h2), :deep(.doc-body-html h3), :deep(.doc-body-html blockquote) { white-space: pre-wrap; }
+:deep(.doc-body-html p:empty)::before { content: '\00a0'; }
+@media print {
+  /* 종이에서는 기본 테두리를 검게 (배치에는 영향 없음). !important 를 쓰지 않는다 — 한글 표의 인라인 테두리가 이겨야 한다 */
+  :deep(.doc-body-html th), :deep(.doc-body-html td) { border-color: #000; }
+  :deep(.doc-body-html th) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
