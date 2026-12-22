@@ -1,7 +1,15 @@
-export const APP_VERSION = '2.1.65'
+export const APP_VERSION = '2.1.66'
 export const APP_VERSION_DATE = '2026.12.22'
 
 export const CHANGELOG = [
+  {
+    version: '2.1.66',
+    date: '2026.12.22',
+    changes: [
+      '붙임을 지울 때 서버 오류가 나서 드라이브에 파일이 남던 문제를 고쳤습니다',
+      '드라이브 계정 다시 연결과 올리기 시험도 같은 이유로 멈추지 않도록 했습니다',
+    ]
+  },
   {
     version: '2.1.65',
     date: '2026.12.22',

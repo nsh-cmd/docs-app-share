@@ -24,6 +24,8 @@ const crypto = require('crypto')
 
 // ⚠️ googleapis 는 최상단에서 require 하지 않는다 — 패키지가 커서 배포 분석(10초)을 넘겨
 //    "User code failed to load"로 배포가 실패한다(2026-08-23 실측). 핸들러 안에서 지연 로드한다.
+// ⚠️ 이 부품을 쓰는 함수는 반드시 memory: '512MiB' — 기본값 256MiB 로는 읽다가 한도를 넘어 꺼진다
+//    (2026-12-22 drivedelete 실측. tools/check-firebase-compat.mjs 가 검사)
 const loadGoogle = () => require('googleapis').google
 
 initializeApp()
@@ -97,7 +99,7 @@ exports.drivelinkstart = onCall(async (request) => {
 
 // ── ① 동의 콜백 — 구글이 승인 코드를 들고 여기로 돌아온다 ──────────────────
 // state = drivelinkstart 가 발급한 일회용 난수. 시설 ID 는 개시표에서만 읽는다 (쿼리를 믿지 않는다).
-exports.driveauthcallback = onRequest({ secrets: [CLIENT_SECRET] }, async (req, res) => {
+exports.driveauthcallback = onRequest({ secrets: [CLIENT_SECRET], memory: '512MiB' }, async (req, res) => {
   const fail = (msg) => res.status(400).send(`<meta charset="utf-8"><p>연결 실패: ${msg}</p>`)
   try {
     const code = String(req.query.code || '')
@@ -267,7 +269,7 @@ exports.driveportalcopy = onCall({ secrets: [CLIENT_SECRET], memory: '512MiB' },
 
 // ── ⑤ 첨부 삭제 (R067) — 휴지통 이동 (30일 복구 가능 — 스크립트 deleteFile 과 같은 규율) ──
 // 함수 경로로 올린(앱이 만든) 파일만 지울 수 있다. 레거시 파일은 드라이브에서 직접.
-exports.drivedelete = onCall({ secrets: [CLIENT_SECRET] }, async (request) => {
+exports.drivedelete = onCall({ secrets: [CLIENT_SECRET], memory: '512MiB' }, async (request) => {
   const { facilityId, fileId } = request.data || {}
   if (!facilityId || !fileId) throw new HttpsError('invalid-argument', '필수 값 누락')
   await assertCaller(request, facilityId)
@@ -277,7 +279,7 @@ exports.drivedelete = onCall({ secrets: [CLIENT_SECRET] }, async (request) => {
 })
 
 // ── ② 업로드 시험 (G4 판정) — 연결된 계정 명의로 파일 1개 생성, 주인 반환 ──────
-exports.driveuploadtest = onCall({ secrets: [CLIENT_SECRET] }, async (request) => {
+exports.driveuploadtest = onCall({ secrets: [CLIENT_SECRET], memory: '512MiB' }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.')
   const fid = String(request.data?.facilityId || '')
   if (!fid) throw new HttpsError('invalid-argument', 'facilityId 누락')

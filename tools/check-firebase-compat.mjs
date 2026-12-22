@@ -35,6 +35,13 @@ const walk = (dir) => {
 walk('src')
 expect('firebase/functions 를 직접 부르는 화면 코드 없음 (serverCall.js 만)', direct, [])
 
+// 구글 부품(googleapis)은 읽기만 해도 기본 메모리(256MiB)를 넘긴다 — 쓰는 함수는 모두 512MiB 여야 한다
+const blocks = fs.readFileSync('functions/index.js', 'utf8').split(/^(?=exports\.)/m).slice(1)
+const google = blocks.filter(b => /\b(driveFor|oauthClient|loadGoogle)\(/.test(b))
+expect('구글 부품을 쓰는 함수를 찾았다', google.length >= 5, true)
+expect('구글 부품을 쓰는 함수는 메모리 512MiB', google
+  .filter(b => !/memory: '512MiB'/.test(b.split('\n')[0])).map(b => b.match(/^exports\.(\w+)/)[1]), [])
+
 if (failures.length) {
   console.error(`✗ firebase 버전 짝 검사 실패 ${failures.length}건\n` + failures.map(f => '  · ' + f).join('\n'))
   process.exit(1)
