@@ -7,8 +7,7 @@
  * 채널이 하나도 설정돼 있지 않으면 아무 일도 하지 않는다 — 알림은 없어도 앱은 정상 동작한다.
  */
 import { sendSlackMessage } from './slack'
-import { getFunctions, httpsCallable } from 'firebase/functions'
-import { app } from '../firebase/config'
+import { serverFunction } from './serverCall'
 
 /**
  * 구글 챗 채팅방으로 메시지 전송 (Incoming Webhook).
@@ -96,7 +95,7 @@ export const sendPush = async (p) => {
     return null
   }
   try {
-    const call = httpsCallable(getFunctions(app, 'asia-northeast3'), 'notifypush')
+    const call = serverFunction('notifypush')
     const { data } = await call(p)
     return data
   } catch (e) {

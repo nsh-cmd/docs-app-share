@@ -797,7 +797,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { app, db } from '../firebase/config'
+import { db } from '../firebase/config'
 import { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, limit } from 'firebase/firestore'
 import { useSettingsStore } from '../store/settings'
 import { useAuthStore } from '../store/auth'
@@ -805,6 +805,7 @@ import { settingsDocRef, buildOrgFooter } from '../utils/facility'
 import { shrinkToPng } from '../utils/image'
 import { fetchSlackWorkspaceUsers } from '../utils/slack'
 import { sendGoogleChatMessage } from '../utils/notify'
+import { serverFunction } from '../utils/serverCall'
 import { setCounterStart } from '../utils/draftUtils'
 import { useDialog } from '../composables/useDialog'
 import RetentionSelect from '../components/RetentionSelect.vue'
@@ -929,8 +930,7 @@ const startDriveConnect = async () => {
   const win = window.open('', '_blank')
   driveConnecting.value = true
   try {
-    const { getFunctions, httpsCallable } = await import('firebase/functions')
-    const fn = httpsCallable(getFunctions(app, 'asia-northeast3'), 'drivelinkstart')
+    const fn = serverFunction('drivelinkstart')
     const { data } = await fn({ facilityId: authStore.activeFacilityId })
     if (win) win.location.href = data.url
     else await showAlert('팝업이 막혔습니다', '브라우저가 새 창을 막았습니다. 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.', 'error')
@@ -951,8 +951,7 @@ const runRenumber = async (apply) => {
   if (apply && !(await showConfirm('외부접수 번호 다시 매기기', '미리보기에서 본 대로 번호를 다시 매깁니다. 이전 번호는 문서에 기록으로 남습니다. 실행할까요?'))) return
   renumRunning.value = true
   try {
-    const { getFunctions, httpsCallable } = await import('firebase/functions')
-    const fn = httpsCallable(getFunctions(app, 'asia-northeast3'), 'renumberinbound', { timeout: 300000 })
+    const fn = serverFunction('renumberinbound', { timeout: 300000 })
     const { data } = await fn({ facilityId: authStore.activeFacilityId, apply })
     const years = (data.years || []).map(y => `${y.year}년 ${y.total}건`).join(' · ')
     if (!apply) {
@@ -989,8 +988,7 @@ const runReindex = async (apply) => {
   if (apply && !(await showConfirm('결재 색인 정비', '점검에서 나온 문서에 색인 값을 채웁니다. 결재·날짜·상태는 바뀌지 않습니다. 실행할까요?'))) return
   reindexRunning.value = true
   try {
-    const { getFunctions, httpsCallable } = await import('firebase/functions')
-    const fn = httpsCallable(getFunctions(app, 'asia-northeast3'), 'reindexapprovals', { timeout: 300000 })
+    const fn = serverFunction('reindexapprovals', { timeout: 300000 })
     const { data } = await fn({ facilityId: authStore.activeFacilityId, apply })
     const c = data.counts || {}
     const head = apply ? `✅ 정비 완료 — ${data.count}건에 색인을 채웠습니다.` : `🔎 점검 결과 — 전체 ${data.total}건 중 ${data.count}건이 채워지거나 고쳐질 대상입니다.`
@@ -1010,8 +1008,7 @@ const runDriveUploadTest = async () => {
   driveTestRunning.value = true
   driveTestResult.value = null
   try {
-    const { getFunctions, httpsCallable } = await import('firebase/functions')
-    const fn = httpsCallable(getFunctions(app, 'asia-northeast3'), 'driveuploadtest')
+    const fn = serverFunction('driveuploadtest')
     const { data } = await fn({ facilityId: authStore.activeFacilityId })
     driveTestResult.value = {
       ok: true,

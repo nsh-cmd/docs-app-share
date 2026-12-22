@@ -4,18 +4,15 @@
  * 보안 규칙은 기안자의 자가 결재를 계속 막고, 서버가 시설 결재선 설정을 직접 읽어
  * "정말 마지막 결재권자인가"를 확인한 뒤에만 완결로 넘긴다.
  */
-import { getFunctions, httpsCallable } from 'firebase/functions'
-import { app } from '../firebase/config'
+import { serverFunction } from './serverCall'
 import { logError, ERROR_KIND } from './errorLog'
-
-const fns = () => getFunctions(app, 'asia-northeast3')
 
 /**
  * 기안자 자가 완결을 서버에 요청합니다.
  * @param {{ facilityId: string, docId: string }} p
  */
 export const selfCompleteViaFunction = async (p) => {
-  const call = httpsCallable(fns(), 'docselfcomplete')
+  const call = serverFunction('docselfcomplete')
   try {
     const { data } = await call(p)
     return data

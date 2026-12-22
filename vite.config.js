@@ -17,9 +17,11 @@ const versionJson = () => ({
 
 // 푸시 알림 서비스 워커 — .env 의 Firebase 값을 넣어 빌드·개발 서버에서 /firebase-messaging-sw.js 로 내보낸다.
 // (서비스 워커는 앱 번들 밖 파일이라 import.meta.env 를 못 읽는다)
+// 버전은 설치된 firebase 를 그대로 따른다 — 앱과 다르면 브라우저 저장소 번호가 어긋난다.
+const firebaseVersion = JSON.parse(readFileSync(new URL('./node_modules/firebase/package.json', import.meta.url), 'utf-8')).version
 const messagingSw = (env) => {
-  const source = `importScripts('https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js')
-importScripts('https://www.gstatic.com/firebasejs/10.12.4/firebase-messaging-compat.js')
+  const source = `importScripts('https://www.gstatic.com/firebasejs/${firebaseVersion}/firebase-app-compat.js')
+importScripts('https://www.gstatic.com/firebasejs/${firebaseVersion}/firebase-messaging-compat.js')
 firebase.initializeApp(${JSON.stringify({
     apiKey: env.VITE_FIREBASE_API_KEY,
     authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,

@@ -12,7 +12,7 @@ import { register } from 'node:module'
 const hooks = `
 export async function resolve(specifier, context, next) {
   if (/\\/firebase\\/config(\\.js)?$/.test(specifier)) {
-    return { url: 'data:text/javascript,export const db = {}; export const auth = {}; export const storage = {}', shortCircuit: true }
+    return { url: 'data:text/javascript,export const app = {}; export const db = {}; export const auth = {}; export const storage = {}', shortCircuit: true }
   }
   const fromSrc = (context.parentURL || '').includes('/src/')
   if (fromSrc && specifier.startsWith('.') && !/\\.(m?js|json|vue)$/.test(specifier)) {

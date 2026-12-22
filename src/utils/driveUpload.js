@@ -7,12 +7,10 @@
  * 구(앱스 스크립트) 함수들은 전환 완료 시 제거 예정 — 새 코드에서 쓰지 말 것.
  */
 import { ref as storageRef, uploadBytes } from 'firebase/storage'
-import { getFunctions, httpsCallable } from 'firebase/functions'
-import { app, auth, storage } from '../firebase/config'
+import { serverFunction } from './serverCall'
+import { auth, storage } from '../firebase/config'
 import { oversizeMessage, explainUploadError } from './uploadLimit'
 import { logError, ERROR_KIND } from './errorLog'
-
-const fns = () => getFunctions(app, 'asia-northeast3')
 
 /**
  * 파일 1개를 서버(함수) 경유로 시설 드라이브에 올립니다 (R067 정본 경로).
@@ -38,7 +36,7 @@ export const uploadViaFunction = async ({ facilityId, docNo, category, file }) =
     if (why) throw new Error(why)
     throw e
   }
-  const call = httpsCallable(fns(), 'driveupload')
+  const call = serverFunction('driveupload')
   try {
     const { data } = await call({
       facilityId, storagePath: path, fileName: file.name,
@@ -58,7 +56,7 @@ export const uploadViaFunction = async ({ facilityId, docNo, category, file }) =
  * @param {{ senderFacilityId: string, receiverFacilityId: string, sourceFileId: string, fileName?: string, docNo: string }} p
  */
 export const copyPortalViaFunction = async (p) => {
-  const call = httpsCallable(fns(), 'driveportalcopy')
+  const call = serverFunction('driveportalcopy')
   try {
     const { data } = await call(p)
     return data
@@ -74,7 +72,7 @@ export const copyPortalViaFunction = async (p) => {
  * @param {{ facilityId: string, fileId: string }} p
  */
 export const deleteViaFunction = async (p) => {
-  const call = httpsCallable(fns(), 'drivedelete')
+  const call = serverFunction('drivedelete')
   try {
     await call(p)
   } catch (e) {

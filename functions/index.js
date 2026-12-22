@@ -16,14 +16,17 @@
 const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https')
 const { defineSecret } = require('firebase-functions/params')
 const { setGlobalOptions } = require('firebase-functions/v2')
-const admin = require('firebase-admin')
+const { initializeApp } = require('firebase-admin/app')
+const { getFirestore, FieldValue } = require('firebase-admin/firestore')
+const { getStorage } = require('firebase-admin/storage')
+const { getMessaging } = require('firebase-admin/messaging')
 const crypto = require('crypto')
 
 // ⚠️ googleapis 는 최상단에서 require 하지 않는다 — 패키지가 커서 배포 분석(10초)을 넘겨
 //    "User code failed to load"로 배포가 실패한다(2026-08-23 실측). 핸들러 안에서 지연 로드한다.
 const loadGoogle = () => require('googleapis').google
 
-admin.initializeApp()
+initializeApp()
 setGlobalOptions({ region: 'asia-northeast3', maxInstances: 3 })
 
 const CLIENT_SECRET = defineSecret('DRIVE_OAUTH_CLIENT_SECRET')
@@ -35,7 +38,7 @@ const CLIENT_SECRET = defineSecret('DRIVE_OAUTH_CLIENT_SECRET')
 const APP_ORIGIN = process.env.APP_ORIGIN || `https://${process.env.GCLOUD_PROJECT}.web.app`
 const CALLBACK_URL = `${APP_ORIGIN}/driveauthcallback`
 
-const db = () => admin.firestore()
+const db = () => getFirestore()
 
 const getClientId = async () => {
   const snap = await db().doc('settings/driveOauth').get()
@@ -75,7 +78,7 @@ exports.drivelinkstart = onCall(async (request) => {
     facilityId: fid,
     uid: request.auth.uid,
     email: request.auth.token?.email || '',
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     expiresAtMs: Date.now() + LINK_STATE_TTL_MS
   })
 
@@ -123,11 +126,11 @@ exports.driveauthcallback = onRequest({ secrets: [CLIENT_SECRET] }, async (req, 
     await db().doc(`facilities/${fid}/private/driveAuth`).set({
       refreshToken: tokens.refresh_token,
       scope: tokens.scope || '',
-      connectedAt: admin.firestore.FieldValue.serverTimestamp()
+      connectedAt: FieldValue.serverTimestamp()
     })
     // 연결 여부는 화면이 알아야 한다 — private 는 클라이언트가 못 읽으므로 공개 설정에 표식만 남긴다 (토큰은 안 나감)
     await db().doc(`facilities/${fid}/settings/orgInfo`).set(
-      { driveConnectedAt: admin.firestore.FieldValue.serverTimestamp(), driveAuthBrokenAt: null }, { merge: true })
+      { driveConnectedAt: FieldValue.serverTimestamp(), driveAuthBrokenAt: null }, { merge: true })
     res.send('<meta charset="utf-8"><p>✅ 드라이브 연결 완료. 이 창을 닫고 앱으로 돌아가세요.</p>')
   } catch (e) {
     console.error('driveauthcallback 실패:', e)
@@ -152,7 +155,7 @@ const driveFor = async (fid) => {
     if (/invalid_grant/.test(reason)) {
       // 확정적으로 죽은 경우만 표식을 바꾼다 (일시적 네트워크 오류로 연결을 지우면 더 혼란스럽다)
       await db().doc(`facilities/${fid}/settings/orgInfo`).set(
-        { driveConnectedAt: null, driveAuthBrokenAt: admin.firestore.FieldValue.serverTimestamp() },
+        { driveConnectedAt: null, driveAuthBrokenAt: FieldValue.serverTimestamp() },
         { merge: true })
       throw new HttpsError('failed-precondition',
         '드라이브 연결이 끊겼습니다 — 연동한 구글 계정에서 접근이 철회되었거나 계정이 바뀌었습니다. 관리자가 [설정 > 계정 다시 연결]로 다시 연결해 주세요.')
@@ -220,7 +223,7 @@ exports.driveupload = onCall({ secrets: [CLIENT_SECRET], memory: '512MiB' }, asy
   const drive = await driveFor(facilityId)
   const folderId = await ensureTree(drive, category, docNo)
 
-  const bucket = admin.storage().bucket()
+  const bucket = getStorage().bucket()
   const gcsFile = bucket.file(storagePath)
   const [exists] = await gcsFile.exists()
   if (!exists) throw new HttpsError('not-found', '올린 파일을 찾을 수 없습니다. 다시 시도해 주세요.')
@@ -361,7 +364,7 @@ exports.notifypush = onCall(async (request) => {
   }
 
   for (const job of jobs) {
-    const res = await admin.messaging().sendEach(job.tokens.map(t => ({
+    const res = await getMessaging().sendEach(job.tokens.map(t => ({
       token: t,
       notification: { title: String(title), body: String(body || '') },
       webpush: {
@@ -382,7 +385,7 @@ exports.notifypush = onCall(async (request) => {
       if (code.includes('registration-token-not-registered') || code.includes('invalid-argument')) dead.push(job.tokens[i])
     })
     if (dead.length) {
-      await job.ref.update({ fcmTokens: admin.firestore.FieldValue.arrayRemove(...dead) }).catch(() => {})
+      await job.ref.update({ fcmTokens: FieldValue.arrayRemove(...dead) }).catch(() => {})
     }
     if (res.successCount > 0) sent++
     else if (dead.length === job.tokens.length) noToken++
@@ -398,7 +401,7 @@ exports.notifypush = onCall(async (request) => {
       const snap = await ref.get()
       if (snap.exists && snap.data().facilityId === fid) {
         await ref.update({
-          notifyLog: admin.firestore.FieldValue.arrayUnion({
+          notifyLog: FieldValue.arrayUnion({
             at: new Date().toISOString(), kind: String(kind || ''), title: String(title), ...result
           })
         })
@@ -476,7 +479,7 @@ exports.docselfcomplete = onCall(async (request) => {
       throw new HttpsError('permission-denied', '문서의 결재선이 시설 설정과 다릅니다. 결재선을 다시 고른 뒤 상신해 주세요.')
     }
 
-    const now = admin.firestore.FieldValue.serverTimestamp()
+    const now = FieldValue.serverTimestamp()
     tx.update(ref, {
       status: '완결',
       completedAt: now,
@@ -800,7 +803,7 @@ exports.renumberinbound = onCall({ timeoutSeconds: 300 }, async (request) => {
         }
         if (c.prev && c.prev !== c.no) {
           patch.inboundNoPrev = c.prev   // 화면·검색이 쓰는 "이전 번호" (가장 최근 것)
-          patch.inboundNoHistory = admin.firestore.FieldValue.arrayUnion({
+          patch.inboundNoHistory = FieldValue.arrayUnion({
             from: c.prev, to: c.no, at: now, by, reason: '접수일시 순 전체 재부여'
           })
         }
